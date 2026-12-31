@@ -4,6 +4,7 @@ import { createRuntime, effectiveConfig } from './runtime.js';
 import { adminAction } from './admin.js';
 import { drainQueue } from './queue.js';
 import { scanMovements, scanAttacks } from './service.js';
+import { scanRecruits } from './recruits.js';
 import { enqueueReports } from './reports.js';
 
 export function parseArgs(argv) {
@@ -21,8 +22,8 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'help') return console.log(`TW-Bot beheer:
   validate                         controleer configuratie en assets
   status | queue [--status failed] gezondheid / wachtrij
-  check [movements|attacks]         controleer en zet meldingen klaar
-  preview [movements|attacks]       toon detectie zonder opgeslagen voortgang te wijzigen
+  check [movements|attacks|recruits] controleer en zet meldingen klaar
+  preview [movements|attacks|recruits] toon detectie zonder opgeslagen voortgang te wijzigen
   seed [movements|attacks]          leg beginstand vast zonder meldingen
   deliver                          verstuur wachtende meldingen binnen limieten
   ranking [--season ID] [--clan TAG] 1-ster-ranking
@@ -44,9 +45,12 @@ export async function main(argv = process.argv.slice(2)) {
     let result;
     if (['check', 'preview', 'seed'].includes(command)) {
       const feature = args.positional[0] ?? 'movements';
-      if (!['movements', 'attacks'].includes(feature)) throw new Error('Choose movements or attacks');
-      result = await (feature === 'attacks' ? scanAttacks : scanMovements)(runtime.store, effectiveConfig(runtime.store, config), { preview: command === 'preview', markSeen: command === 'seed' });
-      if (command !== 'preview') enqueueReports(runtime.store, config);
+      if (!['movements', 'attacks', 'recruits'].includes(feature) || (feature === 'recruits' && command === 'seed')) throw new Error('Choose movements, attacks or recruits (recruits has no seed)');
+      if (feature === 'recruits') {
+        const scan = await scanRecruits(runtime.store, config, { preview: command === 'preview' });
+        result = scan.skipped ? scan : [...scan.messages, `(${scan.checked} profielen gecontroleerd, ${scan.failures} mislukt)`].join('\n\n');
+      } else result = await (feature === 'attacks' ? scanAttacks : scanMovements)(runtime.store, effectiveConfig(runtime.store, config), { preview: command === 'preview', markSeen: command === 'seed' });
+      if (command !== 'preview' && feature !== 'recruits') enqueueReports(runtime.store, config);
     } else if (command === 'deliver') result = await drainQueue(runtime.store, effectiveConfig(runtime.store, config));
     else if (command === 'register-commands') {
       const { registerCommands } = await import('./commands.js');

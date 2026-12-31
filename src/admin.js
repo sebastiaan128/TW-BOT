@@ -17,10 +17,10 @@ export function adminAction(store, config, command, args = {}, actor = 'local') 
   if (command === 'queue') return store.events({ status: args.status ?? 'pending', limit: 100 }).map(({ payload, ...event }) => ({ ...event, name: payload.name }));
   if (command === 'settings') {
     if (args.feature) {
-      if (!['movements', 'oneStar', 'summary', 'ranking'].includes(args.feature) || typeof args.enabled !== 'boolean') throw new Error('Choose feature movements/oneStar/summary/ranking and enabled true/false');
+      if (!['movements', 'oneStar', 'summary', 'ranking', 'recruits'].includes(args.feature) || typeof args.enabled !== 'boolean') throw new Error('Choose feature movements/oneStar/summary/ranking/recruits and enabled true/false');
       store.transaction(() => { store.set(`enabled:${args.feature}`, args.enabled); audit('settings', args); });
     }
-    return Object.fromEntries(['movements', 'oneStar', 'summary', 'ranking'].map((f) => [f, { configured: config[f].enabled, enabled: config[f].enabled && store.get(`enabled:${f}`, true) }]));
+    return Object.fromEntries(['movements', 'oneStar', 'summary', 'ranking', 'recruits'].map((f) => [f, { configured: config[f].enabled, enabled: config[f].enabled && store.get(`enabled:${f}`, true) }]));
   }
   if (command === 'rules') {
     if (args.key) {

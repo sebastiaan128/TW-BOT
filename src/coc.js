@@ -167,6 +167,12 @@ export async function legendOnePlayers(clanTags, apiKey, { fetchImpl = fetch, sl
 export async function fetchPlayer(tag, apiKey, deps = {}) {
   return requestJson(`${cocApiBase()}/players/${encodeURIComponent(tag)}`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
 }
+// Top 200 players of one country. Items carry a clan only when the player has one.
+export async function fetchLocationRanking(locationId, apiKey, deps = {}) {
+  const data = await requestJson(`${cocApiBase()}/locations/${encodeURIComponent(locationId)}/rankings/players?limit=200`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
+  if (!Array.isArray(data?.items)) throw new Error('CoC API returned an invalid items list');
+  return data.items;
+}
 export async function fetchLeagueSeasons(leagueId, apiKey, deps = {}) {
   return requestJson(`${cocApiBase()}/leagues/${encodeURIComponent(leagueId)}/seasons`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
 }

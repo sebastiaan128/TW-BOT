@@ -22,6 +22,7 @@ export function validateConfig(file, { baseDir = PROJECT_ROOT, requireSecrets = 
     delivery: { maxPerRun: 10, maxPerChannel: 6, maxPerPlayer: 2, windowMinutes: 15, intervalSeconds: 60, ...(file.delivery ?? {}) },
     summary: { enabled: false, channelId: file.channelId, afterHour: 18, ...(file.summary ?? {}) },
     ranking: { enabled: true, channelId: file.oneStar?.channelId, top: 10, ...(file.ranking ?? {}) },
+    recruits: { enabled: false, afterHour: 10, memoryDays: 30, ...(file.recruits ?? {}) },
     seasons: { leagueId: 29000022, fallback: 'clashperk', ...(file.seasons ?? {}) },
     commands: { enabled: false, host: '127.0.0.1', port: 3000, guildId: file.oneStar?.guildId, ...(file.commands ?? {}) },
     health: { enabled: false, host: '127.0.0.1', port: 3001, ...(file.health ?? {}) },
@@ -36,12 +37,14 @@ export function validateConfig(file, { baseDir = PROJECT_ROOT, requireSecrets = 
   if (config.oneStar.enabled) { channel(config.oneStar.channelId, 'oneStar.channelId'); if (config.oneStar.emojiName) channel(config.oneStar.guildId, 'oneStar.guildId'); }
   if (config.summary.enabled) channel(config.summary.channelId, 'summary.channelId');
   if (config.ranking.enabled) channel(config.ranking.channelId, 'ranking.channelId');
-  for (const feature of ['movements', 'oneStar', 'summary', 'ranking', 'commands', 'health']) if (typeof config[feature].enabled !== 'boolean') fail(`${feature}.enabled must be boolean`);
+  if (config.recruits.enabled) channel(config.recruits.channelId, 'recruits.channelId');
+  for (const feature of ['movements', 'oneStar', 'summary', 'ranking', 'recruits', 'commands', 'health']) if (typeof config[feature].enabled !== 'boolean') fail(`${feature}.enabled must be boolean`);
   for (const [key, value, min, max] of [
     ['movements.intervalMinutes', config.movements.intervalMinutes, 5, 1440], ['oneStar.intervalMinutes', config.oneStar.intervalMinutes, 1, 1440],
     ['movements.afterHour', config.movements.afterHour, 0, 23], ['movements.recoveryDays', config.movements.recoveryDays, 1, 6],
     ['movements.confirmationMinutes', config.movements.confirmationMinutes, 1, 180], ['movements.maxMemoryDays', config.movements.maxMemoryDays, 1, 28],
     ['summary.afterHour', config.summary.afterHour, 0, 23], ['ranking.top', config.ranking.top, 1, 20],
+    ['recruits.afterHour', config.recruits.afterHour, 0, 23], ['recruits.memoryDays', config.recruits.memoryDays, 1, 90],
     ['delivery.maxPerRun', config.delivery.maxPerRun, 1, 100], ['delivery.maxPerChannel', config.delivery.maxPerChannel, 1, 100],
     ['delivery.maxPerPlayer', config.delivery.maxPerPlayer, 1, 100], ['delivery.windowMinutes', config.delivery.windowMinutes, 1, 1440],
     ['delivery.intervalSeconds', config.delivery.intervalSeconds, 5, 3600], ['commands.port', config.commands.port, 1, 65535], ['health.port', config.health.port, 1, 65535],
