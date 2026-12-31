@@ -4,15 +4,18 @@ import { createRuntime, effectiveConfig, task } from './runtime.js';
 import { scanAttacks, scanMovements } from './service.js';
 import { guarded } from './scheduler.js';
 import { resetWindow } from './calendar.js';
+import { scanRecruits, recruitsDue } from './recruits.js';
 import { drainQueue } from './queue.js';
 import { enqueueReports, statusReport } from './reports.js';
 import { startCommandServer } from './commands.js';
 
 export const ONESTAR_INTERVAL_MS = 15 * 60000;
 export const MOVEMENTS_TICK_MS = 30 * 60000;
+const RECRUITS_TICK_MS = 60000;
+const RECRUITS_RETRY_MS = 10 * 60000;
 export function startDaemon(runtime, {
   now = () => new Date(), setIntervalFn = setInterval, clearIntervalFn = clearInterval,
-  scanAttacksFn = scanAttacks, scanMovementsFn = scanMovements, drainQueueFn = drainQueue, log = console,
+  scanAttacksFn = scanAttacks, scanMovementsFn = scanMovements, drainQueueFn = drainQueue, scanRecruitsFn = scanRecruits, log = console,
   startServers = true,
 } = {}) {
   const { store, config } = runtime;
@@ -38,12 +41,23 @@ export function startDaemon(runtime, {
     enqueueReports(store, config, now().getTime());
     return task(runtime, 'delivery', () => drainQueueFn(store, effectiveConfig(store, config)));
   }), { label: 'delivery', log });
+  let recruitsRetryAt = 0;
+  const recruits = guarded(() => launch(async () => {
+    const at = now().getTime();
+    if (!featureEnabled('recruits') || at < recruitsRetryAt || !recruitsDue(store, config, at)) return { skipped: true };
+    recruitsRetryAt = at + RECRUITS_RETRY_MS; // only matters when this attempt fails
+    return task(runtime, 'recruits', async () => {
+      const { messages, ...summary } = await scanRecruitsFn(store, config, { now: at });
+      return summary;
+    });
+  }), { label: 'recruits', log });
   // scanAttacks seeds only never-observed players; restarts resume their windows.
-  attacks(); movements(); delivery();
+  attacks(); movements(); delivery(); recruits();
   const timers = [
     setIntervalFn(attacks, config.oneStar.intervalMinutes * 60000),
     setIntervalFn(movements, config.movements.intervalMinutes * 60000),
     setIntervalFn(delivery, config.delivery.intervalSeconds * 1000),
+    ...(config.recruits.enabled ? [setIntervalFn(recruits, RECRUITS_TICK_MS)] : []),
   ];
   const servers = [];
   if (startServers && config.commands.enabled) servers.push(startCommandServer(store, config, {
@@ -63,7 +77,7 @@ export function startDaemon(runtime, {
     log.error('HTTP server failed', error.message);
   });
   return {
-    attacks, movements, delivery,
+    attacks, movements, delivery, recruits,
     async stop() {
       stopping = true;
       timers.forEach(clearIntervalFn);

@@ -227,6 +227,12 @@
     "channelId": "1513998430324920450",
     "top": 10
   },
+  "recruits": {
+    "enabled": true,
+    "channelId": "1588206536214454272",
+    "afterHour": 10,
+    "memoryDays": 30
+  },
   "seasons": {
     "leagueId": 29000022,
     "fallback": "clashperk"

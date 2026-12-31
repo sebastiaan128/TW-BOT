@@ -1,6 +1,6 @@
 import { eventId } from './store.js';
 import { resetWindow } from './calendar.js';
-import { hourInZone } from './scheduler.js';
+import { dayKeyInZone, hourInZone } from './scheduler.js';
 
 export const escapeText = (value) => String(value).replace(/[\\`*_~|<>@]/g, '').replace(/[\r\n]/g, ' ').slice(0, 80);
 export function rankingText(store, config, { season = store.get('season')?.id, clan } = {}) {
@@ -65,6 +65,11 @@ export function statusReport(store, config, now = Date.now()) {
     const active = config[feature]?.enabled !== false && store.get(`enabled:${feature}`, true);
     tasks[task] = { ...health, enabled: active, expected, stale: active && expected && (!health?.at || now - health.at > minutes * 3 * 60000), error: store.get(`error:${task}`) };
   }
+  const active = config.recruits.enabled && store.get('enabled:recruits', true);
+  // One hour of slack for the scan, retries and delivery.
+  const expected = hourInZone(new Date(now), config.timeZone) > config.recruits.afterHour;
+  const done = store.get('recruits')?.lastDay === dayKeyInZone(new Date(now), config.timeZone);
+  tasks.recruits = { ...store.get('health:recruits'), enabled: active, expected, stale: active && expected && !done, error: store.get('error:recruits') };
   const queue = store.counts();
   return { ok: !queue.uncertain && !queue.failed && !store.get('error:server') && Object.values(tasks).every((t) => !t.enabled || (!t.stale && !t.error && !t.failed?.length && !t.gaps?.length)),
     at: now, tasks, queue, season: store.get('season'), trackingStartedAt: store.get('trackingStartedAt') };

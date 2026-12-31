@@ -12,7 +12,7 @@ export const commandDefinition = {
     sub('player', 'Statistieken van een speler', [opt('tag', '#spelertag', 3, true), opt('season', 'Seizoens-ID')]),
     sub('seasons', 'Huidig en opgeslagen seizoenen'), sub('status', 'Gezondheid van de bot'),
     sub('queue', 'Wachtende of mislukte meldingen', [opt('status', 'Berichtstatus', 3, false, ['pending', 'failed', 'uncertain', 'sent'])]),
-    sub('settings', 'Functie aan of uit zetten', [opt('feature', 'Functie', 3, false, ['movements', 'oneStar', 'summary', 'ranking']), opt('enabled', 'Inschakelen', 5)]),
+    sub('settings', 'Functie aan of uit zetten', [opt('feature', 'Functie', 3, false, ['movements', 'oneStar', 'summary', 'ranking', 'recruits']), opt('enabled', 'Inschakelen', 5)]),
     sub('rules', 'Meldingsregels aanpassen', [opt('key', 'Instelling', 3, false, ['oneStar.stars', 'oneStar.tiers', 'oneStar.minDestruction', 'oneStar.maxDestruction', 'oneStar.ignoredPlayers', 'delivery.maxPerRun', 'delivery.maxPerChannel', 'delivery.maxPerPlayer']), opt('value', 'Waarde als JSON, bijvoorbeeld [1]')]),
     sub('check', 'Start een controle', [opt('feature', 'Functie', 3, true, ['movements', 'attacks'])]),
     sub('retry', 'Herprobeer na controle van Discord', [opt('id', 'Volledig event-ID', 3, true), opt('confirm', 'Onzekere verzending gecontroleerd', 5)]),

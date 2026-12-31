@@ -119,6 +119,23 @@ seizoenswissel: die blijven `unassigned` in plaats van in het verkeerde seizoen
 te belanden. Eerdere seizoenen blijven bewaard. Bij een waargenomen
 seizoenswissel komt eenmaal een eindranking in de wachtrij.
 
+## Clanloze Legend I-spelers (NL/BE)
+
+Met `recruits.enabled: true` en een `recruits.channelId` plaatst de bot elke dag
+vanaf `recruits.afterHour` (10:00) een lijst van spelers zonder clan in Legend I,
+met een link die het profiel in de game opent. Er is geen maximum; een lange
+lijst wordt over meerdere berichten verdeeld.
+
+De CoC API toont per land alleen de top 200. De bot onthoudt daarom wie daar de
+laatste `memoryDays` dagen in stond en controleert vlak voor het posten van
+iedereen het actuele profiel: alleen Legend I zonder clan komt in de lijst.
+Eenmalig haalt hij oude ranglijsten op uit het openbare archief van ClashKing;
+lukt dat niet helemaal, dan probeert hij het de volgende dag opnieuw. Bij een storing
+post hij niets en probeert hij het elke 10 minuten opnieuw. Na een start later op
+de dag komt de lijst van die dag alsnog.
+
+`npm run manage -- preview recruits` toont de lijst zonder te posten.
+
 ## Berichten, regels en limieten
 
 Standaard maximaal 10 berichten per batch, 6 per kanaal en 2 per speler in 15
@@ -132,6 +149,7 @@ Bij uitgeschakelde functies blijft hun wachtrij behouden.
 - `oneStar`: interval, tiers I/II, sterren, vernietigingsbereik en genegeerde tags;
 - `delivery`: batch-, kanaal- en spelerlimieten en venster;
 - `ranking`: kanaal en maximaal aantal spelers;
+- `recruits`: clanloze Legend I-spelers, kanaal, beginuur en geheugen in dagen;
 - `summary`: weekoverzicht per clan na het herstelvenster, standaard woensdagavond;
 - `render`: templates, fonts, vaste labels en dynamische tekstvelden;
 - `commands` en `health`: optionele HTTP-servers, standaard uitgeschakeld.

@@ -3,6 +3,7 @@ import { Store } from '../../src/store.js';
 export function fixture(t) {
   const config = loadConfig(undefined, { requireSecrets: false });
   config.cocApiKey = 'fake'; config.botToken = 'fake';
+  config.recruits.enabled = false; // tests opt in, so none of them reaches the network
   const store = new Store(':memory:');
   t.after(() => store.close());
   return { store, config, close() {} };

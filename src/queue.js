@@ -6,6 +6,7 @@ export function channelFor(event, config) {
   if (event.type === 'onestar') return config.oneStar.channelId;
   if (event.type === 'ranking') return config.ranking.channelId;
   if (event.type === 'summary') return config.summary.channelId;
+  if (event.type === 'recruits') return config.recruits.channelId;
   return config.channelId;
 }
 export function enabled(event, config, store) {
