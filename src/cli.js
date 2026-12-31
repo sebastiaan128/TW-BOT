@@ -48,7 +48,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (!['movements', 'attacks', 'recruits'].includes(feature) || (feature === 'recruits' && command === 'seed')) throw new Error('Choose movements, attacks or recruits (recruits has no seed)');
       if (feature === 'recruits') {
         const scan = await scanRecruits(runtime.store, config, { preview: command === 'preview' });
-        result = scan.skipped ? scan : [...scan.messages, `(${scan.checked} profielen gecontroleerd, ${scan.failures} mislukt)`].join('\n\n');
+        result = scan.skipped ? scan : [...scan.messages.map((m) => [m.content, ...m.embeds.map((e) => `## ${e.title}\n${e.description}`)].join('\n')), `(${scan.clans} clans, ${scan.followed} spelers gevolgd, ${scan.checked} profielen gecontroleerd, ${scan.failures + scan.clanFailures} mislukt)`].join('\n\n');
       } else result = await (feature === 'attacks' ? scanAttacks : scanMovements)(runtime.store, effectiveConfig(runtime.store, config), { preview: command === 'preview', markSeen: command === 'seed' });
       if (command !== 'preview' && feature !== 'recruits') enqueueReports(runtime.store, config);
     } else if (command === 'deliver') result = await drainQueue(runtime.store, effectiveConfig(runtime.store, config));

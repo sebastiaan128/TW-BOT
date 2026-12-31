@@ -231,7 +231,12 @@
     "enabled": true,
     "channelId": "1588206536214454272",
     "afterHour": 10,
-    "memoryDays": 30
+    "intervalHours": 3,
+    "memoryDays": 90,
+    "minTownHall": 18,
+    "minLeagueTier": 105000033,
+    "maxClanPoints": 50000,
+    "maxInClan": 10
   },
   "seasons": {
     "leagueId": 29000022,

@@ -10,8 +10,8 @@ export async function postGraphic(channelId, { filename, imageBuffer, content, n
   form.append('files[0]', new Blob([imageBuffer], { type: 'image/png' }), filename);
   return discordRequest(`/channels/${channelId}/messages`, botToken, { method: 'POST', body: form }, deps);
 }
-export function postText(channelId, { content, nonce }, botToken, deps = {}) {
-  return discordRequest(`/channels/${channelId}/messages`, botToken, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, nonce, enforce_nonce: true, allowed_mentions: { parse: [] } }) }, deps);
+export function postText(channelId, { content, embeds, nonce }, botToken, deps = {}) {
+  return discordRequest(`/channels/${channelId}/messages`, botToken, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, embeds, nonce, enforce_nonce: true, allowed_mentions: { parse: [] } }) }, deps);
 }
 export function addReaction(channelId, messageId, emoji, botToken, deps = {}) {
   return discordRequest(`/channels/${channelId}/messages/${messageId}/reactions/${encodeURIComponent(emoji)}/@me`, botToken, { method: 'PUT' }, deps);

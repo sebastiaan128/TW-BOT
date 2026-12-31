@@ -47,8 +47,8 @@ export function startDaemon(runtime, {
     if (!featureEnabled('recruits') || at < recruitsRetryAt || !recruitsDue(store, config, at)) return { skipped: true };
     recruitsRetryAt = at + RECRUITS_RETRY_MS; // only matters when this attempt fails
     return task(runtime, 'recruits', async () => {
-      const { messages, ...summary } = await scanRecruitsFn(store, config, { now: at });
-      return summary;
+      const { messages, clanless, small, ...summary } = await scanRecruitsFn(store, config, { now: at });
+      return { ...summary, clanless: clanless?.length, small: small?.length };
     });
   }), { label: 'recruits', log });
   // scanAttacks seeds only never-observed players; restarts resume their windows.

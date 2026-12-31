@@ -119,21 +119,32 @@ seizoenswissel: die blijven `unassigned` in plaats van in het verkeerde seizoen
 te belanden. Eerdere seizoenen blijven bewaard. Bij een waargenomen
 seizoenswissel komt eenmaal een eindranking in de wachtrij.
 
-## Clanloze Legend I-spelers (NL/BE)
+## Spelers om te inviten (NL/BE)
 
-Met `recruits.enabled: true` en een `recruits.channelId` plaatst de bot elke dag
-vanaf `recruits.afterHour` (10:00) een lijst van spelers zonder clan in Legend I,
-met een link die het profiel in de game opent. Er is geen maximum; een lange
-lijst wordt over meerdere berichten verdeeld.
+Met `recruits.enabled: true` en een `recruits.channelId` zoekt de bot sterke
+Nederlandse en Belgische spelers: vanaf `minTownHall` (TH18) en `minLeagueTier`
+(105000033 = Electro 33; 34, 35 en 36 zijn Legend III, II en I).
 
-De CoC API toont per land alleen de top 200. De bot onthoudt daarom wie daar de
-laatste `memoryDays` dagen in stond en controleert vlak voor het posten van
-iedereen het actuele profiel: alleen Legend I zonder clan komt in de lijst.
-Eenmalig haalt hij oude ranglijsten op uit het openbare archief van ClashKing;
-lukt dat niet helemaal, dan probeert hij het de volgende dag opnieuw. Bij een storing
-post hij niets en probeert hij het elke 10 minuten opnieuw. Na een start later op
-de dag komt de lijst van die dag alsnog.
+- Elke dag vanaf `afterHour` (10:00) komt de volledige lijst: iedereen zonder
+  clan, plus de `maxInClan` sterkste actieve spelers in een clan met minder dan
+  `maxClanPoints` clanpunten. De eigen `clanTags` tellen daarbij niet mee.
+- Daarna controleert hij elke `intervalHours` uur (13, 16, 19 en 22 uur) en post
+  hij alleen als er een nieuwe clanloze speler is.
+- Nieuwe spelers staan bovenaan met 🆕 in een groen blok. 💤 betekent dat iemand
+  onder Legend I op precies 5000 trofeeën staat en dus inactief lijkt.
+- Elke speler heeft een link die het profiel in de game opent.
 
+De bot volgt de top 200 van beide landen en de leden van alle Nederlandse en
+Belgische clans vanaf 20.000 clanpunten. Wie daaruit verdwijnt, wordt op zijn
+actuele profiel gecontroleerd. Zo onthoudt hij spelers `memoryDays` dagen.
+In een Nederlandse of Belgische clan zitten ook buitenlanders. Van zulke spelers
+zoekt de bot het land op bij ClashKing: andere landen vallen af, een onbekend
+land staat erbij. Eenmalig haalt hij oude ranglijsten op uit het openbare archief van
+ClashKing. Een controle duurt enkele minuten. Bij een storing post hij niets en
+probeert hij het elke 10 minuten opnieuw. Na een start later op de dag komt de
+lijst van die dag alsnog.
+
+De bot heeft in dit kanaal ook het recht Embed Links nodig.
 `npm run manage -- preview recruits` toont de lijst zonder te posten.
 
 ## Berichten, regels en limieten
@@ -149,7 +160,7 @@ Bij uitgeschakelde functies blijft hun wachtrij behouden.
 - `oneStar`: interval, tiers I/II, sterren, vernietigingsbereik en genegeerde tags;
 - `delivery`: batch-, kanaal- en spelerlimieten en venster;
 - `ranking`: kanaal en maximaal aantal spelers;
-- `recruits`: clanloze Legend I-spelers, kanaal, beginuur en geheugen in dagen;
+- `recruits`: spelers om te inviten: kanaal, tijden, minimale sterkte en clangrens;
 - `summary`: weekoverzicht per clan na het herstelvenster, standaard woensdagavond;
 - `render`: templates, fonts, vaste labels en dynamische tekstvelden;
 - `commands` en `health`: optionele HTTP-servers, standaard uitgeschakeld.
