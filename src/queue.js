@@ -45,7 +45,7 @@ export async function drainQueue(store, config, deps = {}) {
         const nonce = event.id.slice(0, 24);
         message = buffer
           ? await d.postGraphic(channelId, { filename: `${event.type}-${event.id.slice(0, 16)}.png`, imageBuffer: buffer, content: config.messages[event.type] ?? '', nonce }, config.botToken)
-          : await d.postText(channelId, { content: event.payload.content, nonce }, config.botToken);
+          : await d.postText(channelId, { content: event.payload.content, embeds: event.payload.embeds, nonce }, config.botToken);
         if (!message?.id) throw new Error('Discord returned no message ID');
       } catch (error) {
         const status = error instanceof HttpError && error.status === 429 ? 'pending'

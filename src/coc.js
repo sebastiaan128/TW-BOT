@@ -173,6 +173,32 @@ export async function fetchLocationRanking(locationId, apiKey, deps = {}) {
   if (!Array.isArray(data?.items)) throw new Error('CoC API returned an invalid items list');
   return data.items;
 }
+// All clans of one country from minPoints. The API returns at most 832 clans per
+// search (seen live 2026-12-31) without saying so, so a full result is split by
+// member count until every part fits.
+export async function fetchCountryClans(locationId, apiKey, { minPoints = 0, ...deps } = {}) {
+  const found = new Map();
+  const search = async (min, max) => {
+    const clans = [];
+    for (let after = ''; ;) {
+      const data = await requestJson(`${cocApiBase()}/clans?locationId=${encodeURIComponent(locationId)}&minClanPoints=${minPoints}&minMembers=${min}&maxMembers=${max}&limit=500${after}`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
+      if (!Array.isArray(data?.items)) throw new Error('CoC API returned an invalid items list');
+      clans.push(...data.items);
+      const cursor = data.paging?.cursors?.after;
+      if (!cursor || !data.items.length) break;
+      after = `&after=${encodeURIComponent(cursor)}`;
+    }
+    if (clans.length >= 800 && min < max) {
+      const middle = Math.floor((min + max) / 2);
+      await search(min, middle); await search(middle + 1, max);
+    } else for (const clan of clans) found.set(clan.tag, clan);
+  };
+  await search(2, 50); // two members is the API's minimum
+  return [...found.values()];
+}
+export async function fetchClan(tag, apiKey, deps = {}) {
+  return requestJson(`${cocApiBase()}/clans/${encodeURIComponent(tag)}`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
+}
 export async function fetchLeagueSeasons(leagueId, apiKey, deps = {}) {
   return requestJson(`${cocApiBase()}/leagues/${encodeURIComponent(leagueId)}/seasons`, { headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error' }, deps);
 }
