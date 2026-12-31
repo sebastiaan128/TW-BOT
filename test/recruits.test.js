@@ -28,7 +28,7 @@ function api({ profiles = {}, clans = {}, nl = [], be = [], abroad = {}, archive
 }
 const setup = (t) => { const f = fixture(t); f.config.recruits.enabled = true; f.config.recruits.channelId = '55555'; return f; };
 const tags = (players) => players.map((p) => p.tag);
-const text = (messages) => messages.map((m) => [m.content, ...m.embeds.map((e) => `${e.title}\n${e.description}`)].join('\n')).join('\n');
+const text = (messages) => messages.map((m) => [m.content, ...m.embeds.map((e) => `${e.title}\n${e.description}\n${e.footer?.text ?? ''}`)].join('\n')).join('\n');
 
 test('clanless players need TH18 and Electro 33; the strongest is first and an inactive one last', async (t) => {
   const { store, config } = setup(t);
@@ -38,8 +38,8 @@ test('clanless players need TH18 and Electro 33; the strongest is first and an i
   const result = await scanRecruits(store, config, { now: ten, ...deps });
   assert.deepEqual(tags(result.clanless), ['#PL', '#P0', '#P9']);
   const content = text(store.events().map((e) => e.payload));
-  assert.match(content, /🇧🇪.*`#PL`.*Legend I, 900.*\[open in-game\]\(https:\/\/link\.clashofclans\.com\/en\?action=OpenPlayerProfile&tag=PL\)/);
-  assert.match(content, /Electro 33/); assert.match(content, /💤 🇳🇱.*`#P9`/); assert.doesNotMatch(content, /🆕/);
+  assert.match(content, /### Legend I\n\*\*\u2068nPL\u2069\*\* \(BE\) · \[open in-game\]\(https:\/\/link\.clashofclans\.com\/en\?action=OpenPlayerProfile&tag=PL\)\n-# 900 cups · TH18\n/);
+  assert.match(content, /### Electro 33\n.*tag=P0\)/); assert.match(content, /### Lijkt inactief\n.*\(NL\).*tag=P9\)\n-# Legend III · 5000 cups/); assert.doesNotMatch(content, /Nieuw/); assert.doesNotMatch(content, /\p{Extended_Pictographic}|\p{Regional_Indicator}/u);
 });
 test('players in a small clan are listed, except in our own clans, in big clans or when inactive', async (t) => {
   const { store, config } = setup(t); const own = config.clanTags[0];
@@ -48,7 +48,7 @@ test('players in a small clan are listed, except in our own clans, in big clans 
     '#C2': { points: 50000, members: [player('#P9')] }, [own]: { points: 100, members: [player('#PY')] } } });
   const result = await scanRecruits(store, config, { now: ten, ...deps });
   assert.deepEqual(tags(result.small).sort(), ['#P0', '#PQ']);
-  assert.match(text(result.messages), /in \u2068clan #C0\u2069 \(20\.000 clanpunten\)/);
+  assert.match(text(result.messages), /onder 50\.000 clanpunten[^]*in \u2068clan #C0\u2069 \(20\.000\)/);
 });
 test('someone who leaves a followed clan is posted as new at the next check, without asking profiles of members', async (t) => {
   const { store, config } = setup(t); const clans = { '#C0': { points: 90000, members: [player('#P0'), player('#P2')] } };
@@ -58,13 +58,13 @@ test('someone who leaves a followed clan is posted as new at the next check, wit
   const result = await scanRecruits(store, config, { now: ten + 3 * HOUR, ...second });
   assert.equal(result.full, false); assert.deepEqual(second.calls.profiles, ['#P0']);
   const event = store.events().at(-1).payload; assert.equal(event.embeds.length, 1); assert.equal(event.embeds[0].color, 0x2ecc71);
-  assert.match(text([event]), /Nieuw zonder clan \(1\)[^]*🆕 🇳🇱.*`#P0`.*laatst in \u2068clan #C0/);
+  assert.match(text([event]), /Nieuw zonder clan \(1\)\n.*\(NL\).*tag=P0\)\n-# Legend III · 900 cups · TH18 · uit \u2068clan #C0/);
   // Still free at the next check: no longer news, so no message.
   const count = store.events().length; await scanRecruits(store, config, { now: ten + 6 * HOUR, ...second });
   assert.equal(store.events().length, count);
   // The next morning the whole list comes again, without the marker.
   await scanRecruits(store, config, { now: ten + DAY, ...second });
-  assert.equal(store.events().length, count + 1); assert.doesNotMatch(text([store.events().at(-1).payload]), /🆕/);
+  assert.equal(store.events().length, count + 1); assert.doesNotMatch(text([store.events().at(-1).payload]), /Nieuw/);
 });
 test('clan members from another country are left out and an unknown country is shown as unknown', async (t) => {
   const { store, config } = setup(t); config.recruits.maxInClan = 2;
@@ -74,7 +74,7 @@ test('clan members from another country are left out and an unknown country is s
   store.set('recruits:pool', { '#Y0': { viaClan: true, seen: ten - DAY } });
   const result = await scanRecruits(store, config, { now: ten, ...deps });
   assert.deepEqual(tags(result.small), ['#P2', '#P8']); assert.deepEqual(result.clanless, []); // filled up to the maximum after filtering
-  assert.match(text(result.messages), /🇧🇪 .*`#P2`[^]*land onbekend .*`#P8`/);
+  assert.match(text(result.messages), /nP2\u2069\*\* \(BE\) · [^]*nP8\u2069\*\* · [^]*land onbekend/);
   const pool = store.get('recruits:pool'); assert.equal(pool['#P2'].viaClan, undefined); assert.equal(pool['#P0'].country, 'US');
   // The answer is remembered; only an unknown country is asked again.
   const asked = []; await scanRecruits(store, config, { now: ten + DAY, ...deps, fetchPlayerCountry: async (tag) => { asked.push(tag); return null; } });
@@ -163,9 +163,20 @@ test('a long list stays within Discord limits and arrives complete, in order, in
   assert.ok(sent.length > 1);
   for (const [channel, m] of sent) {
     assert.equal(channel, '55555'); assert.ok(m.embeds.length <= 10 && m.embeds.every((e) => e.description.length <= 4096 && e.title.length <= 256));
-    assert.ok(m.embeds.reduce((n, e) => n + e.title.length + e.description.length, 0) <= 6000);
+    // Every part opens with its heading and holds whole players of two lines.
+    for (const e of m.embeds) assert.match(e.description, /^### Legend III\n(.*tag=\w+\)\n-# .*(\n\n|$))+$/);
+    assert.ok(m.embeds.reduce((n, e) => n + e.title.length + e.description.length + (e.footer?.text.length ?? 0), 0) <= 6000);
   }
-  assert.deepEqual([...text(sent.map(([, m]) => m)).matchAll(/`(#\w+)`.*tag=\w+\)$/gm)].map((m) => m[1]), all);
+  assert.deepEqual([...text(sent.map(([, m]) => m)).matchAll(/tag=(\w+)\)$/gm)].map((m) => `#${m[1]}`), all);
+});
+test('new and inactive players stay recognisable in every block', (t) => {
+  const { config } = setup(t); const rules = config.recruits, clan = { name: 'c', points: 30000 };
+  const fresh = player('#P0', { isNew: true, trophies: 5000, country: 'NL' });
+  const small = [player('#P2', { isNew: true, country: 'BE', clan }), player('#P8', { country: 'BE', clan })];
+  const [message] = recruitMessages({ clanless: [fresh], small }, { day: '2026-12-31', full: true, rules });
+  assert.match(message.embeds[0].description, / · TH18 · lijkt inactief$/); assert.equal(message.embeds[0].footer, undefined);
+  assert.match(message.embeds[1].description, /### Nieuw in deze lijst\n.*tag=P2\)\n-# Legend III · .*\n### Legend III\n.*tag=P8\)\n-# 900/);
+  assert.equal(message.embeds[1].footer, undefined);
 });
 test('player names cannot inject formatting or mentions; an empty day says so', (t) => {
   const { config } = setup(t); const options = { day: '2026-12-31', full: true, rules: config.recruits };

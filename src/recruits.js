@@ -21,8 +21,8 @@ const EMBED_LIMIT = 3900;
 const MESSAGE_LIMIT = 5800;
 const COLORS = { new: 0x2ecc71, clanless: 0x3498db, small: 0xe67e22 };
 export const COUNTRIES = [
-  { code: 'NL', flag: '🇳🇱', locationId: 32000166 },
-  { code: 'BE', flag: '🇧🇪', locationId: 32000029 },
+  { code: 'NL', locationId: 32000166 },
+  { code: 'BE', locationId: 32000029 },
 ];
 
 export const profileLink = (tag) => `https://link.clashofclans.com/en?action=OpenPlayerProfile&tag=${encodeURIComponent(tag.replace('#', ''))}`;
@@ -75,39 +75,52 @@ export function recruitsDue(store, config, now = Date.now()) {
   return slot !== null && store.get('recruits')?.lastSlot !== slot.key;
 }
 
-function playerLine(p) {
-  const flag = COUNTRIES.find((c) => c.code === p.country)?.flag ?? '🏳️ land onbekend';
-  const tier = (p.leagueTier.name ?? '').replace(/ League/, '');
+const tierName = (p) => (p.leagueTier.name ?? '').replace(/ League/, '');
+const number = (value) => value.toLocaleString('nl-NL');
+// The headings of the daily list, in the order the players are sorted in.
+const IDLE = 'Lijkt inactief';
+const groupOf = (p) => (p.isNew ? 'Nieuw in deze lijst' : idle(p) ? IDLE : tierName(p));
+
+// Who and the link on the first line, the details in small print below it. Short
+// enough not to wrap on a phone, so every player looks the same.
+function playerLines(p, group) {
   // Isolate the name: Arabic names would otherwise reorder the whole line.
   const name = (value) => `\u2068${escapeText(value)}\u2069`;
-  return [`${p.isNew ? '🆕 ' : ''}${idle(p) ? '💤 ' : ''}${flag} **${name(p.name)}** \`${p.tag}\``, `TH${p.townHallLevel}`, `${tier}, ${p.trophies} 🏆`,
-    ...(p.clan ? [`in ${name(p.clan.name)} (${p.clan.points.toLocaleString('nl-NL')} clanpunten)`] : p.last ? [`laatst in ${name(p.last)}`] : []),
-    `[open in-game](${profileLink(p.tag)})`].join(' · ');
+  return `**${name(p.name)}**${p.country ? ` (${p.country})` : ''} · [open in-game](${profileLink(p.tag)})\n-# ${[
+    ...(group === tierName(p) ? [] : [tierName(p)]), `${p.trophies} cups`, `TH${p.townHallLevel}`,
+    ...(idle(p) && group !== IDLE ? [IDLE.toLowerCase()] : []),
+    ...(p.clan ? [`in ${name(p.clan.name)} (${number(p.clan.points)})`] : p.last ? [`uit ${name(p.last)}`] : [])].join(' · ')}`;
 }
-// Splits on whole lines, so a link is never cut in half.
-function embeds(title, color, lines) {
-  const parts = [[]]; let size = 0;
-  for (const line of lines) {
-    if (size + line.length + 1 > EMBED_LIMIT) { parts.push([]); size = 0; }
-    parts.at(-1).push(line); size += line.length + 1;
+// Players are separated by a blank line or a heading. Splits between players
+// only, so a player or link is never cut in half; the heading is then repeated.
+function embeds(title, color, players, { grouped = false, intro } = {}) {
+  const parts = []; let part, group;
+  const start = () => { part = { lines: [], players: [], size: 0 }; parts.push(part); group = undefined; };
+  start(); if (intro) { part.lines.push(intro); part.size = intro.length + 1; }
+  for (const p of players) {
+    const own = grouped ? groupOf(p) : undefined, lines = playerLines(p, own);
+    if (part.size + lines.length + (own?.length ?? 0) + 6 > EMBED_LIMIT) start();
+    const block = own !== group ? `### ${own}\n${lines}` : part.players.length ? `\n${lines}` : lines;
+    group = own; part.lines.push(block); part.players.push(p); part.size += block.length + 1;
   }
-  return parts.map((part, i) => ({ title: i ? `${title} (vervolg)` : title, color, description: part.join('\n') }));
+  return parts.map(({ lines, players: shown }, i) => ({ title: i ? `${title} (vervolg)` : title, color, description: lines.join('\n'),
+    ...(shown.some((p) => !p.country) && { footer: { text: 'Geen NL of BE achter de naam: land onbekend' } }) }));
 }
 export function recruitMessages({ clanless, small }, { day, full, rules }) {
   const [y, m, d] = day.split('-');
   const fresh = clanless.filter((p) => p.isNew), known = clanless.filter((p) => !p.isNew);
   const list = [];
-  if (fresh.length) list.push(...embeds(`🆕 Nieuw zonder clan (${fresh.length})`, COLORS.new, fresh.map(playerLine)));
+  if (fresh.length) list.push(...embeds(`Nieuw zonder clan (${fresh.length})`, COLORS.new, fresh));
   if (full) {
-    if (known.length) list.push(...embeds(`Zonder clan (${known.length})`, COLORS.clanless, known.map(playerLine)));
-    if (!clanless.length) list.push(...embeds('Zonder clan', COLORS.clanless, ['Vandaag niemand gevonden.']));
-    if (small.length) list.push(...embeds(`In een kleine clan (sterkste ${small.length})`, COLORS.small, small.map(playerLine)));
+    if (known.length) list.push(...embeds(`Zonder clan (${known.length})`, COLORS.clanless, known, { grouped: true }));
+    if (!clanless.length) list.push(...embeds('Zonder clan', COLORS.clanless, [], { intro: 'Vandaag niemand gevonden.' }));
+    if (small.length) list.push(...embeds(`In een kleine clan (${small.length})`, COLORS.small, small, { grouped: true, intro: `-# De sterkste actieve spelers uit clans onder ${number(rules.maxClanPoints)} clanpunten.` }));
   }
   if (!list.length) return [];
-  const messages = [{ content: full ? `**Spelers om te inviten · NL/BE · ${d}-${m}-${y}**\nVanaf TH${rules.minTownHall}. Kleine clan = minder dan ${rules.maxClanPoints.toLocaleString('nl-NL')} clanpunten. 💤 = lijkt inactief.` : '', embeds: [] }];
+  const messages = [{ content: full ? `## Spelers om te inviten\n-# NL/BE · ${d}-${m}-${y} · vanaf TH${rules.minTownHall}` : '', embeds: [] }];
   let size = messages[0].content.length;
   for (const embed of list) {
-    const length = embed.title.length + embed.description.length;
+    const length = embed.title.length + embed.description.length + (embed.footer?.text.length ?? 0);
     if (messages.at(-1).embeds.length && size + length > MESSAGE_LIMIT) { messages.push({ content: '', embeds: [] }); size = 0; }
     messages.at(-1).embeds.push(embed); size += length;
   }
