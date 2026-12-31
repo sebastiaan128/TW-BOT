@@ -133,7 +133,7 @@ Nederlandse en Belgische spelers: vanaf `minTownHall` (TH18) en `minLeagueTier`
 - Nieuwe clanloze spelers staan bovenaan in een groen blok, nieuwe spelers in
   kleine clans onder een eigen kop. "Lijkt inactief" betekent dat iemand onder
   Legend I op precies 5000 trofeeën staat.
-- Elke speler krijgt twee regels: naam, land en een link die het profiel in de
+- Elke speler krijgt twee regels: vlag, naam en een link die het profiel in de
   game opent, en daaronder klein de details. De daglijst is gegroepeerd per
   league. Het getal achter een kleine clan is het aantal clanpunten.
 
@@ -142,7 +142,7 @@ Belgische clans vanaf 20.000 clanpunten. Wie daaruit verdwijnt, wordt op zijn
 actuele profiel gecontroleerd. Zo onthoudt hij spelers `memoryDays` dagen.
 In een Nederlandse of Belgische clan zitten ook buitenlanders. Van zulke spelers
 zoekt de bot het land op bij ClashKing: andere landen vallen af, en bij een
-onbekend land staat er geen NL of BE achter de naam. Eenmalig haalt hij oude
+onbekend land staat er geen vlag voor de naam. Eenmalig haalt hij oude
 ranglijsten op uit het openbare archief van ClashKing. Een controle duurt enkele minuten. Bij een storing post hij niets en
 probeert hij het elke 10 minuten opnieuw. Na een start later op de dag komt de
 lijst van die dag alsnog.

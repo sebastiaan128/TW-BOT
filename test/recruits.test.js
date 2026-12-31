@@ -38,8 +38,8 @@ test('clanless players need TH18 and Electro 33; the strongest is first and an i
   const result = await scanRecruits(store, config, { now: ten, ...deps });
   assert.deepEqual(tags(result.clanless), ['#PL', '#P0', '#P9']);
   const content = text(store.events().map((e) => e.payload));
-  assert.match(content, /### Legend I\n\*\*\u2068nPL\u2069\*\* \(BE\) · \[open in-game\]\(https:\/\/link\.clashofclans\.com\/en\?action=OpenPlayerProfile&tag=PL\)\n-# 900 cups · TH18\n/);
-  assert.match(content, /### Electro 33\n.*tag=P0\)/); assert.match(content, /### Lijkt inactief\n.*\(NL\).*tag=P9\)\n-# Legend III · 5000 cups/); assert.doesNotMatch(content, /Nieuw/); assert.doesNotMatch(content, /\p{Extended_Pictographic}|\p{Regional_Indicator}/u);
+  assert.match(content, /### Legend I\n🇧🇪 \*\*\u2068nPL\u2069\*\* · \[open in-game\]\(https:\/\/link\.clashofclans\.com\/en\?action=OpenPlayerProfile&tag=PL\)\n-# 900 cups · TH18\n/);
+  assert.match(content, /### Electro 33\n.*tag=P0\)/); assert.match(content, /### Lijkt inactief\n🇳🇱 .*tag=P9\)\n-# Legend III · 5000 cups/); assert.doesNotMatch(content, /Nieuw/); assert.doesNotMatch(content, /\p{Extended_Pictographic}/u);
 });
 test('players in a small clan are listed, except in our own clans, in big clans or when inactive', async (t) => {
   const { store, config } = setup(t); const own = config.clanTags[0];
@@ -58,7 +58,7 @@ test('someone who leaves a followed clan is posted as new at the next check, wit
   const result = await scanRecruits(store, config, { now: ten + 3 * HOUR, ...second });
   assert.equal(result.full, false); assert.deepEqual(second.calls.profiles, ['#P0']);
   const event = store.events().at(-1).payload; assert.equal(event.embeds.length, 1); assert.equal(event.embeds[0].color, 0x2ecc71);
-  assert.match(text([event]), /Nieuw zonder clan \(1\)\n.*\(NL\).*tag=P0\)\n-# Legend III · 900 cups · TH18 · uit \u2068clan #C0/);
+  assert.match(text([event]), /Nieuw zonder clan \(1\)\n🇳🇱 .*tag=P0\)\n-# Legend III · 900 cups · TH18 · uit \u2068clan #C0/);
   // Still free at the next check: no longer news, so no message.
   const count = store.events().length; await scanRecruits(store, config, { now: ten + 6 * HOUR, ...second });
   assert.equal(store.events().length, count);
@@ -74,7 +74,7 @@ test('clan members from another country are left out and an unknown country is s
   store.set('recruits:pool', { '#Y0': { viaClan: true, seen: ten - DAY } });
   const result = await scanRecruits(store, config, { now: ten, ...deps });
   assert.deepEqual(tags(result.small), ['#P2', '#P8']); assert.deepEqual(result.clanless, []); // filled up to the maximum after filtering
-  assert.match(text(result.messages), /nP2\u2069\*\* \(BE\) · [^]*nP8\u2069\*\* · [^]*land onbekend/);
+  assert.match(text(result.messages), /🇧🇪 \*\*\u2068nP2\u2069[^]*\n\*\*\u2068nP8\u2069[^]*Zonder vlag: land onbekend/);
   const pool = store.get('recruits:pool'); assert.equal(pool['#P2'].viaClan, undefined); assert.equal(pool['#P0'].country, 'US');
   // The answer is remembered; only an unknown country is asked again.
   const asked = []; await scanRecruits(store, config, { now: ten + DAY, ...deps, fetchPlayerCountry: async (tag) => { asked.push(tag); return null; } });

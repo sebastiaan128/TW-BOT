@@ -21,8 +21,8 @@ const EMBED_LIMIT = 3900;
 const MESSAGE_LIMIT = 5800;
 const COLORS = { new: 0x2ecc71, clanless: 0x3498db, small: 0xe67e22 };
 export const COUNTRIES = [
-  { code: 'NL', locationId: 32000166 },
-  { code: 'BE', locationId: 32000029 },
+  { code: 'NL', flag: '🇳🇱', locationId: 32000166 },
+  { code: 'BE', flag: '🇧🇪', locationId: 32000029 },
 ];
 
 export const profileLink = (tag) => `https://link.clashofclans.com/en?action=OpenPlayerProfile&tag=${encodeURIComponent(tag.replace('#', ''))}`;
@@ -86,7 +86,8 @@ const groupOf = (p) => (p.isNew ? 'Nieuw in deze lijst' : idle(p) ? IDLE : tierN
 function playerLines(p, group) {
   // Isolate the name: Arabic names would otherwise reorder the whole line.
   const name = (value) => `\u2068${escapeText(value)}\u2069`;
-  return `**${name(p.name)}**${p.country ? ` (${p.country})` : ''} · [open in-game](${profileLink(p.tag)})\n-# ${[
+  const flag = COUNTRIES.find((c) => c.code === p.country)?.flag;
+  return `${flag ? `${flag} ` : ''}**${name(p.name)}** · [open in-game](${profileLink(p.tag)})\n-# ${[
     ...(group === tierName(p) ? [] : [tierName(p)]), `${p.trophies} cups`, `TH${p.townHallLevel}`,
     ...(idle(p) && group !== IDLE ? [IDLE.toLowerCase()] : []),
     ...(p.clan ? [`in ${name(p.clan.name)} (${number(p.clan.points)})`] : p.last ? [`uit ${name(p.last)}`] : [])].join(' · ')}`;
@@ -104,7 +105,7 @@ function embeds(title, color, players, { grouped = false, intro } = {}) {
     group = own; part.lines.push(block); part.players.push(p); part.size += block.length + 1;
   }
   return parts.map(({ lines, players: shown }, i) => ({ title: i ? `${title} (vervolg)` : title, color, description: lines.join('\n'),
-    ...(shown.some((p) => !p.country) && { footer: { text: 'Geen NL of BE achter de naam: land onbekend' } }) }));
+    ...(shown.some((p) => !p.country) && { footer: { text: 'Zonder vlag: land onbekend' } }) }));
 }
 export function recruitMessages({ clanless, small }, { day, full, rules }) {
   const [y, m, d] = day.split('-');
